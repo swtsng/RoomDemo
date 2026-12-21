@@ -24,6 +24,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.ui.Alignment
 
 class MainActivity : ComponentActivity() {
 
@@ -180,4 +183,122 @@ fun MainScreen(
     viewModel: MainViewModel
 ) {
 
+    var productName by remember { mutableStateOf("") }
+
+    var productQuantity by remember { mutableStateOf("") }
+
+    var searching by remember { mutableStateOf(false) }
+
+    val onProductTextChange = { text: String ->
+        productName = text
+    }
+
+    val onQuantityTextChange = { text: String ->
+        productQuantity = text
+    }
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier.fillMaxWidth()
+    ) {
+
+        CustomTextField(
+            title = "Product Name",
+            textState = productName,
+            onTextChange = onProductTextChange,
+            keyboardType = KeyboardType.Text
+        )
+
+        CustomTextField(
+            title = "Quantity",
+            textState = productQuantity,
+            onTextChange = onQuantityTextChange,
+            keyboardType = KeyboardType.Number
+        )
+
+        Row(
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(10.dp)
+        ) {
+
+            Button(
+                onClick = {
+
+                    val quantity = productQuantity.toIntOrNull()
+
+                    if (productName.isNotBlank() &&
+                        quantity != null && quantity >= 0
+                    ) {
+                        viewModel.insertProduct(
+                            Product(productName, quantity)
+                        )
+
+                        searching = false
+                    }
+                }
+            ) {
+                Text("Add")
+            }
+
+            Button(
+                onClick = {
+                    searching = true
+                    viewModel.findProduct(productName)
+                }
+            ) {
+                Text("Search")
+            }
+
+            Button(
+                onClick = {
+                    searching = false
+                    viewModel.deleteProduct(productName)
+                }
+            ) {
+                Text("Delete")
+            }
+
+            Button(
+                onClick = {
+                    searching = false
+                    productName = ""
+                    productQuantity = ""
+                }
+            ) {
+                Text("Clear")
+            }
+        }
+
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(10.dp)
+        ) {
+
+            val list = if (searching) {
+                searchResults
+            } else {
+                allProducts
+            }
+
+            item {
+                TitleRow(
+                    head1 = "ID",
+                    head2 = "Product",
+                    head3 = "Quantity"
+                )
+            }
+
+            items(list) { product ->
+
+                ProductRow(
+                    id = product.id,
+                    name = product.productName,
+                    quantity = product.quantity
+                )
+            }
+        }
+    }
 }
